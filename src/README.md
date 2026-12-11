@@ -1,50 +1,41 @@
-# Mergington High School Activities API
+# Mergington High School Activities
 
-A super simple FastAPI application that allows students to view and sign up for extracurricular activities.
+A FastAPI application for viewing extracurricular activities and managing school announcements.
 
-## Features
+## Getting started
 
-- View all available extracurricular activities
-- Sign up for activities
+Start MongoDB on `localhost:27017`, then from the repository root run:
 
-## Getting Started
+```sh
+pip install -r requirements.txt
+uvicorn src.app:app --reload
+```
 
-1. Install the dependencies:
+Open http://localhost:8000. Interactive API documentation is available at http://localhost:8000/docs.
 
-   ```
-   pip install fastapi uvicorn
-   ```
+Activities, teacher accounts, announcements, and sign-in sessions are stored in the `mergington_high` MongoDB database. Initial activities and teacher accounts are added when their collections are empty. A sample announcement is added once when announcements are first initialized; deleting it will not recreate it on restart.
 
-2. Run the application:
+## Announcements
 
-   ```
-   python app.py
-   ```
+Everyone can see active announcements above the header. Signed-in teachers can use **Announcements** in the header to create, edit, and delete messages, including scheduled or expired messages. A start date is optional; the expiration date is required. Both dates are inclusive UTC calendar dates, and a missing start date means the message is visible immediately. Messages are limited to 500 characters.
 
-3. Open your browser and go to:
-   - API documentation: http://localhost:8000/docs
-   - Alternative documentation: http://localhost:8000/redoc
+## API endpoints
 
-## API Endpoints
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/activities` | List activities; accepts optional `day`, `start_time`, and `end_time` filters. |
+| GET | `/activities/days` | List activity days. |
+| POST | `/activities/{activity_name}/signup` | Sign up a student using `email` and `teacher_username` query parameters. |
+| POST | `/activities/{activity_name}/unregister` | Remove a student using `email` and `teacher_username` query parameters. |
+| POST | `/auth/login` | Sign in with a JSON body containing `username` and `password`; sets an HTTP-only session cookie valid for 12 hours. |
+| GET | `/auth/check-session` | Return the teacher associated with the session cookie. |
+| POST | `/auth/logout` | Revoke the session and clear its cookie. |
+| GET | `/announcements` | List currently active announcements; no sign-in required. |
+| GET | `/announcements/manage` | List all announcements; requires a valid session cookie. |
+| POST | `/announcements` | Create an announcement; requires a valid session cookie. |
+| PUT | `/announcements/{id}` | Replace an announcement; requires a valid session cookie. |
+| DELETE | `/announcements/{id}` | Delete an announcement; requires a valid session cookie. |
 
-| Method | Endpoint                                                          | Description                                                         |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/activities`                                                     | Get all activities with their details and current participant count |
-| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+Announcement writes accept JSON containing `message`, optional `start_date`, and required `expiration_date`. Dates use `YYYY-MM-DD`.
 
-## Data Model
-
-The application uses a simple data model with meaningful identifiers:
-
-1. **Activities** - Uses activity name as identifier:
-
-   - Description
-   - Schedule
-   - Maximum number of participants allowed
-   - List of student emails who are signed up
-
-2. **Students** - Uses email as identifier:
-   - Name
-   - Grade level
-
-All data is stored in memory, which means data will be reset when the server restarts.
+The login endpoint now accepts JSON instead of username and password query parameters, and session checks use the cookie rather than a username. Existing clients must update accordingly; users with an old locally saved login must sign in again.
